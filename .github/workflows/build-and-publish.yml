@@ -68,6 +68,11 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           TIPTAP_PRO_TOKEN: ${{ secrets.TIPTAP_PRO_TOKEN }}
 
+      # Les erreurs eslint cassent le job (les avertissements ne comptent pas) : même règle que le crochet husky.
+      - name: Lint frontend
+        working-directory: frontend
+        run: pnpm lint
+
       - name: Build frontend
         working-directory: frontend
         run: pnpm build
