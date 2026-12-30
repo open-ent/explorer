@@ -88,6 +88,22 @@ jobs:
           path: frontend/dist/
           retention-days: 1
 
+      # Bundle « embed » (/explorer/public/embed/explorer.js) : le tableau de bord le charge pour ouvrir le module dans sa page.
+      - name: Build frontend (bundle embed)
+        working-directory: frontend
+        run: pnpm exec vite build --mode embed
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.OPENENT_PACKAGES_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TIPTAP_PRO_TOKEN: ${{ secrets.TIPTAP_PRO_TOKEN }}
+
+      - name: Upload frontend embed
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-embed
+          path: frontend/embed/
+          retention-days: 1
+
   backend:
     name: Build & Publish Fat Mod
     runs-on: ubuntu-latest
@@ -156,6 +172,12 @@ jobs:
           name: frontend-dist
           path: frontend/dist/
 
+      - name: Download frontend embed
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-embed
+          path: frontend/embed/
+
       - name: Inject frontend into backend resources
         run: |
           mkdir -p backend/src/main/resources/public/img backend/src/main/resources/view
@@ -166,6 +188,12 @@ jobs:
             mv backend/src/main/resources/img/* backend/src/main/resources/public/img/ 2>/dev/null || true
             rmdir backend/src/main/resources/img 2>/dev/null || true
           fi
+          # bundle embed du tableau de bord ; la publication s'arrête s'il manque
+          mkdir -p backend/src/main/resources/public/embed
+          cp -R frontend/embed/. backend/src/main/resources/public/embed/
+          test -f backend/src/main/resources/public/embed/explorer.js || { echo "::error::bundle embed manquant"; exit 1; }
+          # le tableau de bord attend la feuille de style sous le nom style.css
+          mv backend/src/main/resources/public/embed/ode-explorer.css backend/src/main/resources/public/embed/style.css
 
       # Les artefacts entcore `-patched` sont republiés À VERSION IDENTIQUE (convention du
 
